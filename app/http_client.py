@@ -27,9 +27,17 @@ class Client:
             headers = {}
 
         if api:
-            if not self.oauth2_token or (
-                isinstance(self.oauth2_token, OAuth2Token) and self.oauth2_token.expired
-            ):
+            token_needs_refresh = not self.oauth2_token
+
+            # Check if token needs refresh based on type added by me
+            if self.oauth2_token:
+                if isinstance(self.oauth2_token, OAuth2Token):
+                    token_needs_refresh = self.oauth2_token.expired
+                elif isinstance(self.oauth2_token, dict) and "expires_at" in self.oauth2_token:
+                    import time
+                    token_needs_refresh = int(time.time()) >= self.oauth2_token["expires_at"]
+            
+            if token_needs_refresh:
                 self.refresh_oauth2()
 
             if isinstance(self.oauth2_token, OAuth2Token):
